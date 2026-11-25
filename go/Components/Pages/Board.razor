@@ -1,0 +1,71 @@
+@page "/board"
+@using GameRecord
+@inject GameRecordHttpService gameRecordHttpService
+
+@if(record is null)
+{
+    <p>"等待棋譜資料，請稍後"</p>
+} else
+{
+    
+    List<int[]> whiteStones = record.getSortedWhiteStones();
+    List<int[]> blackStones = record.getSortedBlackStones();
+    
+    for(int i = 0; i < 9; i++)
+    {
+        for(int j = 0; j < 9; j++)
+        {
+            bool isMatch = false;
+            foreach(int[] stone in whiteStones)
+            {
+                if(stone.First() == i && stone.Last() == j)
+                {
+                    <button>白</button>        
+                    isMatch = true;
+                }else if(stone.First() > i || stone.Last() > j)
+                {
+                    break;
+                }
+            }
+            foreach(int[] stone in blackStones)
+            {
+                if(stone.First() == i && stone.Last() == j)
+                {
+                    <button>黑</button>        
+                    isMatch = true;
+                }else if(stone.First() > i || stone.Last() > j)
+                {
+                    break;
+                }
+            }
+            if(isMatch == false)
+            {
+                <button>O</button>    
+            }
+            
+        }
+        <br />
+    }
+}
+
+
+@code {
+   
+    private GameRecord? record;
+    private bool shouldRender;
+
+    protected override bool ShouldRender() => shouldRender;
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await gameRecordHttpService.OnGet();
+            record = gameRecordHttpService.record;
+
+        } catch(Exception e)
+        {
+            // Log
+        }
+        shouldRender = true;
+    } 
+}
