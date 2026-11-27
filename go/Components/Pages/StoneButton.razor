@@ -1,0 +1,95 @@
+@page "/stoneButton";
+@using GameRecord
+@rendermode InteractiveServer
+@inject GameRecordHttpService gameRecordHttpService
+
+
+<button @onclick="recordCoord">@stoneStatusString</button>
+
+@code{
+    
+    [Parameter]
+    public StoneButtonStatus? stoneButtonStatus{get; set; }
+    
+    
+    public String stoneStatusString {get; set; } = "十";
+
+    private bool shouldRender;
+    protected override bool ShouldRender() => shouldRender;
+    protected override async Task OnInitializedAsync()
+    {
+        if(stoneButtonStatus is null) throw new Exception(message:"No button status");
+        stoneStatusString = stoneButtonStatus.getStatusString();
+        shouldRender = true;
+    }
+
+    public async Task recordCoord()
+    {
+        // 
+        try
+        {
+            if(stoneButtonStatus is null) throw new Exception(message:"No button status");
+            await gameRecordHttpService.OnPutStone(stoneButtonStatus);
+            String stoneNextStatusString = stoneButtonStatus.getNextStatusString();
+            stoneStatusString = stoneNextStatusString;
+
+        } catch(Exception e)
+        {
+
+        }
+
+    }
+    public enum StoneStatusType
+    {
+        Empty,
+        Black,
+        White
+    }
+
+
+    public class StoneButtonStatus{
+        public int x = 0;// x座標
+        public int y = 0;// y座標
+
+        public StoneStatusType stoneStatus = StoneStatusType.Empty;
+        public StoneStatusType stoneNextStatus = StoneStatusType.Empty;
+        public StoneButtonStatus(int x0, int y0, StoneStatusType stoneStatus0, StoneStatusType stoneNextStatus0)
+        {
+            x = x0;
+            y = y0;
+            stoneStatus = stoneStatus0;
+            stoneNextStatus = stoneNextStatus0;
+        }
+
+        public Dictionary<String, int> toMapName_int()
+        {
+            return new Dictionary<String, int>
+            {
+                ["x"] = x,
+                ["y"] = y,
+                ["stoneStatus"] = (int) stoneStatus,
+                ["stoneNextStatus"] = (int) stoneNextStatus
+            };
+        }
+
+        public String getStoneStatus_Name(StoneStatusType type)
+        {
+            switch (type)
+            {
+                case StoneStatusType.Empty:
+                    return "十";
+                case StoneStatusType.Black:
+                    return "黑";
+                case StoneStatusType.White:
+                    return "白";
+                default:
+                    return "";
+            }   
+        }
+
+        public String getNextStatusString() => getStoneStatus_Name(stoneNextStatus);
+        public String getStatusString() => getStoneStatus_Name(stoneStatus);
+        public bool isGoingToPick() => stoneNextStatus == StoneStatusType.Empty;
+    }
+
+}
