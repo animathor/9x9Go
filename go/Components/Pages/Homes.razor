@@ -1,0 +1,15 @@
+@page "/homes"
+@using Player
+<Home Ordinal="0"/>
+<Home Ordinal="1"/>
+
+
+@code{
+    @* public static List<Player> playerList = new List<Player>(2){new Player(), new Player()};
+    public static int SignInCount = 0; *@
+
+    //測試兩人已登記
+    public static List<Player> playerList = new List<Player>(2){new Player(1,"B"), new Player(2, "C")};
+    public static int SignInCount = 2;
+
+}

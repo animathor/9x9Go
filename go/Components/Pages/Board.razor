@@ -1,5 +1,6 @@
 @page "/board"
 @using GameRecord
+@using Player
 @attribute [StreamRendering]
 @rendermode InteractiveServer
 
@@ -7,21 +8,18 @@
 
 @if(record is null)
 {
-    <p>@grab</p>
     <button class="btn btn-primary"  @onclick="meFirst">黑</button>
     <button class="btn btn-primary"  @onclick="youFirst">白</button>
     <button class="btn btn-primary"  @onclick="guessWho">猜</button>
     <p>"等待棋譜資料，請稍後"</p>
 } else
 {
-    
-    
-    
-
     List<int[]> whiteStones = record.getSortedWhiteStones();
     List<int[]> blackStones = record.getSortedBlackStones();
     <button @onclick="resign">投子</button>
+    <p>@stateMessage</p>
     <div>
+    
     @for(int i = 0; i < 9; i++)
     {
         for(int j = 0; j < 9; j++)
@@ -34,7 +32,7 @@
                     StoneButton.StoneButtonStatus status = new StoneButton.StoneButtonStatus(i,j,StoneButton.StoneStatusType.White,StoneButton.StoneStatusType.Empty);
                     <StoneButton stoneButtonStatus="status"/>        
                     isMatch = true;
-                }else if(stone.First() > i || stone.Last() > j)
+                }else if((stone.First() == i && stone.Last() > j) || stone.First() > i)
                 {
                     break;
                 }
@@ -46,7 +44,7 @@
                     StoneButton.StoneButtonStatus status = new StoneButton.StoneButtonStatus(i,j,StoneButton.StoneStatusType.Black,StoneButton.StoneStatusType.Empty);
                     <StoneButton stoneButtonStatus="status"/>        
                     isMatch = true;
-                }else if(stone.First() > i || stone.Last() > j)
+                }else if((stone.First() == i && stone.Last() > j) || stone.First() > i)
                 {
                     break;
                 }
@@ -54,7 +52,13 @@
             if(isMatch == false)
             {
                 bool assumeThatNowIsPlayer1AndIs1st = true;
-                StoneButton.StoneStatusType stoneColor = assumeThatNowIsPlayer1AndIs1st ? StoneButton.StoneStatusType.Black : StoneButton.StoneStatusType.White;
+                bool isFirst = assumeThatNowIsPlayer1AndIs1st;
+                int? playerId = gameRecordHttpService.getPlayerIdFromHomes(Ordinal);
+                if(playerId is int)
+                    {
+                        isFirst = record.PlayerIdOrder.First() == playerId;
+                    }
+                    StoneButton.StoneStatusType stoneColor = isFirst ? StoneButton.StoneStatusType.Black : StoneButton.StoneStatusType.White;
                 StoneButton.StoneButtonStatus status = new StoneButton.StoneButtonStatus(i,j,StoneButton.StoneStatusType.Empty, stoneColor);
                     <StoneButton stoneButtonStatus="status" />  
             }
@@ -67,67 +71,115 @@
 
 
 @code {
-
-
+    [Parameter]
+    public int Ordinal {get;set;} =0;
     private GameRecord? record;
     private bool shouldRender;
+    private String stateMessage = "";
 
     public String grab = "grab";
 
     protected override bool ShouldRender() => shouldRender;
+
+
+
+    private CanIUpdateTheStage getCurrentStageForGetRecord(bool onPageInitialized = false)
+    {
+        if(record is GameRecord && !record.IsPlayer1Turn)
+        {
+            //有棋譜，棋譜目前記錄非第一位棋手的回合
+            return  CanIUpdateTheStage.Player2Turn;
+        } else if(onPageInitialized)
+        {
+            // 考慮重新渲染頁面
+            return  CanIUpdateTheStage.RefreshPage;
+        } else 
+        {
+            // 假設為棋局一開始 
+            return CanIUpdateTheStage.Player1Turn;
+        }
+    }
     protected override async Task OnInitializedAsync()
     {
-
         try
         {
-
-            record = await gameRecordHttpService.OnGet();
+            stateMessage = "OnInitializedAsync";
+            // 假設時機為棋局一開始
+            CanIUpdateTheStage myStage = getCurrentStageForGetRecord(onPageInitialized: !shouldRender);
+            record = await gameRecordHttpService.OnGet(Ordinal, myStage);
 
         } catch(Exception e)
         {
             // Log
         }
         shouldRender = true;
+
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // 無棋譜 或者 棋局未結束 詢問棋譜可否更新
+        if(record is null || !record.IsAnyoneResign)
+        {
+             try
+            {
+                stateMessage = "OnAfterRenderAsync";
+                GameRecord? recordNew = await waitUntilMyTurn();
+                if(recordNew is GameRecord)
+                {
+                    record = recordNew;
+                    StateHasChanged();
+                }
+            } catch(Exception e)
+            {
+                // Log
+            }
+        }
+       
+    }
+
+    private async Task<GameRecord?> putOrder(int wantedOrder)
+    {
+        try
+        {
+            int grabNum = grabANumber();
+            CanIUpdateTheStage myStage = getCurrentStageForGetRecord();
+            return await gameRecordHttpService.OnPutOrder(wantedOrder, grabNum, Ordinal, myStage);
+        } catch(Exception e)
+        {
+            // Log
+        }
+        return null;
+    }
+
+    private async Task<GameRecord?> waitUntilMyTurn()
+    {
+         try
+        {
+            stateMessage = stateMessage + "> waitUntilMyTurn";
+            CanIUpdateTheStage myStage = getCurrentStageForGetRecord();
+            return await gameRecordHttpService.WaitUntilMyTurn(Ordinal, myStage);
+        } catch(Exception e)
+        {
+            // Log
+        }
+        return null;
+    }
+
 
     public async Task meFirst()
     {
-        try
-        {
-            int grabNum = grabANumber();
-            grab = $"{grabNum}";
-            record = await gameRecordHttpService.OnPutOrder(0, grabNum);
-
-        } catch(Exception e)
-        {
-            // Log
-        }
-
+         record = await putOrder(0);
+         @* record = await waitUntilMyTurn(); *@
     }
-    public async Task youFirst()
-    {
-        try
-        {
-            int grabNum = grabANumber();
-            record = await gameRecordHttpService.OnPutOrder(1, grabNum);
-        } catch(Exception e)
-        {
-            // Log
-        }
+    public async Task youFirst(){
+         record = await putOrder(1);
+         @* record = await waitUntilMyTurn(); *@
     }
-    public async Task guessWho()
-    {
-        try
-        {
-            int grabNum = grabANumber();
-            record = await gameRecordHttpService.OnPutOrder(2, grabNum);
-        } catch(Exception e)
-        {
-            // Log
-        }
-
+    public async Task guessWho(){
+         record = await putOrder(2);
+         @* record = await waitUntilMyTurn(); *@
     }
-
     private int grabANumber()
     {
         DateTime dateTime = System.DateTime.Now;
@@ -135,6 +187,7 @@
         Random rand = new Random(seed);
         return rand.Next();
     }
+    
 
     public async Task resign()
     {

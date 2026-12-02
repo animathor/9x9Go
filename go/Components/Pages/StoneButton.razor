@@ -1,8 +1,8 @@
 @page "/stoneButton";
 @using GameRecord
+@attribute [Microsoft.AspNetCore.Components.EventHandler("onclick", typeof(Microsoft.AspNetCore.Components.Web.MouseEventArgs), true, true)]
 @rendermode InteractiveServer
 @inject GameRecordHttpService gameRecordHttpService
-
 
 <button @onclick="recordCoord">@stoneStatusString</button>
 
@@ -25,14 +25,10 @@
 
     public async Task recordCoord()
     {
-        // 
         try
         {
             if(stoneButtonStatus is null) throw new Exception(message:"No button status");
             await gameRecordHttpService.OnPutStone(stoneButtonStatus);
-            String stoneNextStatusString = stoneButtonStatus.getNextStatusString();
-            stoneStatusString = stoneNextStatusString;
-
         } catch(Exception e)
         {
 

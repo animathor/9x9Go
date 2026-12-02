@@ -2,8 +2,15 @@ namespace GameRecord;
 using System.Collections;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Net;
 using go.Components.Pages;
+using Player;
 
+enum CanIUpdateTheStage {
+    Player1Turn,
+    Player2Turn,
+    RefreshPage
+}
 class GameRecord
 {
     
@@ -14,6 +21,16 @@ class GameRecord
 
     int xAsc(int[] coord1, int[] coord2) => coord1.First().CompareTo(coord2.First());
     int yAsc(int[] coord1, int[] coord2) => coord1.Last().CompareTo(coord2.Last());
+
+    int xAscThenYAsc(int[] coord1, int[] coord2)
+    {
+        int xCompare = xAsc(coord1, coord2);
+        if(xCompare != 0) return xCompare;
+        else
+        {
+            return yAsc(coord1, coord2);
+        }
+    }
     
     public List<int[]> getSortedWhiteStones() => getSortedStones(true);
     public List<int[]> getSortedBlackStones() => getSortedStones(false);
@@ -29,8 +46,7 @@ class GameRecord
             } 
             
         }
-      stonesToSort.Sort(xAsc);
-      stonesToSort.Sort(yAsc);
+      stonesToSort.Sort(xAscThenYAsc);
       return stonesToSort;     
     }
 
@@ -42,6 +58,25 @@ class GameRecord
     public void switchTurn()
     {
         IsPlayer1Turn = !IsPlayer1Turn;
+    }
+
+    public override String ToString()
+    {
+        String PlayerIdOrderString = "";
+        for (int i = 0; i<PlayerIdOrder.Count(); i++){
+            PlayerIdOrderString += $"{PlayerIdOrder[i]},";
+        }
+        String StonesCoordsString = "";
+        for (int i = 0; i<StonesCoords.Count(); i++)
+        {
+            StonesCoordsString += $"({StonesCoords[i][0]}, {StonesCoords[i][1]}),";
+        }
+        
+        return base.ToString() +
+        $"PlayerIdOrder = {PlayerIdOrderString}\n" +
+        $"IsPlayer1Turn = {IsPlayer1Turn}\n" +
+        $"StonesCoords = {StonesCoordsString}\n" +
+        $"IsAnyoneResign = {IsAnyoneResign}";
     }
 
 
@@ -56,11 +91,14 @@ class GameRecordHttpService{
         _httpClient = httpClient;
     }
 
-    public async Task<GameRecord?> OnPutOrder(int wantedOrder, int grabNum)
+    public async Task<GameRecord?> OnPutOrder(int wantedOrder, int grabNum, int boardOrdinal, CanIUpdateTheStage myStage)
     {
-        
+        int playerId = record.PlayerIdOrder.First();
+        int? playerIdFromBoard = getPlayerIdFromHomes(boardOrdinal);
+        if(playerIdFromBoard is int) playerId = (int) playerIdFromBoard;
         Dictionary<String, int> data = new Dictionary<String, int>{
-            ["playerID"] = record.PlayerIdOrder.First(),
+            // ["playerID"] = record.PlayerIdOrder.First(),
+            ["playerID"] = playerId,
             ["wantedOrder"] = wantedOrder,
             ["grabNum"] = grabNum
         };
@@ -73,20 +111,50 @@ class GameRecordHttpService{
             if (isGameReady)
             {
                 try{
-                    return await OnGet();
+                    return await OnGet(boardOrdinal, myStage);
                 } catch
                 {
                     throw;
                 }
                 
+            } else
+            {
+                return await WaitUntilMyTurn(boardOrdinal, myStage);
             }
         } else {
             throw new Exception("決定先後未完成，請稍後再試");
         }
-        return null;
     }
 
-    
+    public async Task<GameRecord?> WaitUntilMyTurn(int boardOrdinal, CanIUpdateTheStage myStage, int maxTimes = 20, int delayMilliSecond = 500)
+    {
+        GameRecord? recordNew = null;
+        int timesForTrying = 0;
+        try
+        {
+            recordNew = await OnGet(boardOrdinal, myStage);
+            if(recordNew is GameRecord)
+            {
+                return recordNew;
+            } else
+            {
+                // 無資料再等
+                timesForTrying = maxTimes-1;
+            }
+        }
+        catch
+        {
+            // 有問題再等
+            timesForTrying = maxTimes-1;
+        }   
+
+        if(timesForTrying > 0)
+        {
+            await Task.Delay(delayMilliSecond);
+            return await WaitUntilMyTurn(boardOrdinal, myStage);
+        }
+        return null;
+    }
 
     public async Task OnPutStone(StoneButton.StoneButtonStatus stoneButtonStatus)
     {
@@ -116,6 +184,9 @@ class GameRecordHttpService{
                     if (!String.IsNullOrEmpty(msg))
                     {
                         throw new Exception(msg);    
+                    } else
+                    {
+                        // do nothing
                     }
                 }
             }
@@ -126,13 +197,24 @@ class GameRecordHttpService{
         }
         
     }
-    public async Task<GameRecord?> OnGet()
-    {
 
-        
+    public int? getPlayerIdFromHomes(int? boardOrdinal)
+    {
+        if(Homes.playerList.Count > boardOrdinal && boardOrdinal is not null)
+        {
+          int i = (int) boardOrdinal;
+          return Homes.playerList[i].id;
+        }
+        return null;
+    }
+    
+    public async Task<GameRecord?> OnGet(int boardOrdinal, CanIUpdateTheStage myStage)
+    {
+        int? playerId = getPlayerIdFromHomes(boardOrdinal);
+        if(playerId is null) throw new Exception("No player id");  
         HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/gameRecord");
-        bool isPlayer1 = record.IsPlayer1Turn;
-        httpRequestMessage.Content = JsonContent.Create(isPlayer1, isPlayer1.GetType());
+        int myStageNum = (int) myStage;
+        httpRequestMessage.Content = JsonContent.Create(myStageNum, myStageNum.GetType());
         HttpResponseMessage httpResponseMessage = await _httpClient.SendAsync(httpRequestMessage);
 
         if (httpResponseMessage.IsSuccessStatusCode)
@@ -140,10 +222,10 @@ class GameRecordHttpService{
             Stream contentStream = await httpResponseMessage.Content.ReadAsStreamAsync();
             try
             {
-                
                 GameRecord? gameRecordNew = await JsonSerializer.DeserializeAsync<GameRecord>(contentStream);
                 if(gameRecordNew is GameRecord){ 
                     record = gameRecordNew;
+                    
                     return gameRecordNew;
                 }
                 else
@@ -153,6 +235,7 @@ class GameRecordHttpService{
                 } 
             } catch (Exception e)
             {
+
                 string responseBody = await httpResponseMessage.Content.ReadAsStringAsync();
                 throw new Exception(responseBody);
             }
@@ -188,4 +271,30 @@ class GameRecordHttpService{
             throw e1;
         }
     }
+
+    public async Task<bool> OnPostPlayer(int id, String name)
+    {
+        Dictionary<int, String> mapName_id = new()
+        {
+            [id] = name
+        };
+        HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/player");
+        httpRequestMessage.Content = JsonContent.Create(mapName_id, mapName_id.GetType());
+        HttpResponseMessage httpResponseMessage = await _httpClient.SendAsync(httpRequestMessage);
+        if (httpResponseMessage.IsSuccessStatusCode)
+        {
+            try
+            {
+                
+                return await httpResponseMessage.Content.ReadFromJsonAsync<bool>();
+            }
+            catch
+            {
+                return false;
+            }
+
+        }
+        return false;
+    }
+
 }

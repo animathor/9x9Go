@@ -1,5 +1,6 @@
 using go.Components;
 using GameRecord;
+using Player;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -1,6 +1,61 @@
 ﻿@page "/"
+@using GameRecord
+@using Player
 @attribute [StreamRendering]
+@rendermode InteractiveServer
+@inject GameRecordHttpService gameRecordHttpService
+@inject NavigationManager Navigation
 
 <PageTitle>Home</PageTitle>
 <Counter IncrementAmount="10"/>
-<Board />
+
+@if(player is Player){
+    <p>Welcome @player.name </p>
+} else
+{
+    <input @bind="id"/><input @bind="name"/><button @onclick="signIn">登入</button>
+   
+}
+
+
+@code{
+
+    [Parameter]
+    public int? Ordinal{get;set;}
+
+    private int id = 0;
+    private String? name;
+    private Player? player;
+    private bool shouldRender;
+
+    protected override bool ShouldRender() => shouldRender;
+
+    private async Task signIn()
+    {
+        try
+        {
+            bool isItDone = await gameRecordHttpService.OnPostPlayer(id, name);
+            if (isItDone)
+            {
+                player = new Player(id, name);
+                if(Ordinal is int)
+                {
+                    int i = (int) Ordinal;
+                    Homes.playerList[i] = player;
+                    Homes.SignInCount++;
+                    if(Homes.SignInCount == 2){
+                        Navigation.NavigateTo("games");    
+                        return;
+                    }
+                }
+                Navigation.NavigateTo("board");
+            }
+        } catch
+        {
+
+        }
+
+    }
+
+    
+}
