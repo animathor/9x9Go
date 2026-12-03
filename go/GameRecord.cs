@@ -17,6 +17,7 @@ class GameRecord
     public int[] PlayerIdOrder { get; set; }= [0,1];// 棋手先後
     public bool IsPlayer1Turn { get; set; }= true;// 現在是換第一位下嗎?
     public List<int[]> StonesCoords { get; set; }= new List<int[]>(45);// 棋子座標紀錄
+    public List<int> removedStoneIndexes { get; set; }= new List<int>(45);//對應座標紀錄index的提子
     public bool IsAnyoneResign { get; set; }= false;// 有人投子了嗎?
 
     int xAsc(int[] coord1, int[] coord2) => coord1.First().CompareTo(coord2.First());
@@ -40,6 +41,7 @@ class GameRecord
       List<int[]> stonesToSort = new List<int[]>(stonesInOrder.Count);
       for(int i = 0; i < stonesInOrder.Count; i++)
         {
+            if(removedStoneIndexes.Contains(i)) continue;// 提過子的紀錄跳過
             if(isOdd && Int32.IsOddInteger(i) || !isOdd && !Int32.IsOddInteger(i))
             {
                 stonesToSort.Add(stonesInOrder[i]);
