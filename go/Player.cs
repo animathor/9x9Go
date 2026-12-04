@@ -1,5 +1,4 @@
 namespace Player;
-using go.Components.Pages;
 public class Player
 {
     public int id = 0;
@@ -16,6 +15,4 @@ public class Player
    {
       return base.ToString() + $":id = {id}, name = {name}";
    }
-
-
 }

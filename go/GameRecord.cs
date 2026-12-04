@@ -1,10 +1,6 @@
 namespace GameRecord;
-using System.Collections;
 using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Net;
 using go.Components.Pages;
-using Player;
 
 enum CanIUpdateTheStage {
     Player1Turn,
@@ -13,7 +9,6 @@ enum CanIUpdateTheStage {
 }
 class GameRecord
 {
-    
     public int[] PlayerIdOrder { get; set; }= [0,1];// 棋手先後
     public bool IsPlayer1Turn { get; set; }= true;// 現在是換第一位下嗎?
     public List<int[]> StonesCoords { get; set; }= new List<int[]>(45);// 棋子座標紀錄
@@ -22,7 +17,6 @@ class GameRecord
 
     int xAsc(int[] coord1, int[] coord2) => coord1.First().CompareTo(coord2.First());
     int yAsc(int[] coord1, int[] coord2) => coord1.Last().CompareTo(coord2.Last());
-
     int xAscThenYAsc(int[] coord1, int[] coord2)
     {
         int xCompare = xAsc(coord1, coord2);
@@ -51,17 +45,14 @@ class GameRecord
       stonesToSort.Sort(xAscThenYAsc);
       return stonesToSort;     
     }
-
     public bool isNowMyTurn(bool isBlackStonePlayer)
     {
         return isBlackStonePlayer == IsPlayer1Turn;// 我持黑子而且現在輪到黑子下棋
     }
-
     public void switchTurn()
     {
         IsPlayer1Turn = !IsPlayer1Turn;
     }
-
     public override String ToString()
     {
         String PlayerIdOrderString = "";
@@ -80,19 +71,14 @@ class GameRecord
         $"StonesCoords = {StonesCoordsString}\n" +
         $"IsAnyoneResign = {IsAnyoneResign}";
     }
-
-
-
 }
 class GameRecordHttpService{
-    
     private readonly HttpClient _httpClient;// http用戶端物件生產工廠
     public GameRecord record = new GameRecord();
     public GameRecordHttpService(HttpClient httpClient)
     {
         _httpClient = httpClient;
     }
-
     public async Task<GameRecord?> OnPutOrder(int wantedOrder, int grabNum, int boardOrdinal, CanIUpdateTheStage myStage)
     {
         int playerId = record.PlayerIdOrder.First();
@@ -127,7 +113,6 @@ class GameRecordHttpService{
             throw new Exception("決定先後未完成，請稍後再試");
         }
     }
-
     public async Task<GameRecord?> WaitUntilMyTurn(int boardOrdinal, CanIUpdateTheStage myStage, int maxTimes = 20, int delayMilliSecond = 500)
     {
         GameRecord? recordNew = null;
@@ -157,7 +142,6 @@ class GameRecordHttpService{
         }
         return null;
     }
-
     public async Task OnPutStone(StoneButton.StoneButtonStatus stoneButtonStatus)
     {
         
@@ -199,7 +183,6 @@ class GameRecordHttpService{
         }
         
     }
-
     public int? getPlayerIdFromHomes(int? boardOrdinal)
     {
         if(Homes.playerList.Count > boardOrdinal && boardOrdinal is not null)
@@ -209,7 +192,6 @@ class GameRecordHttpService{
         }
         return null;
     }
-    
     public async Task<GameRecord?> OnGet(int boardOrdinal, CanIUpdateTheStage myStage)
     {
         int? playerId = getPlayerIdFromHomes(boardOrdinal);
@@ -245,7 +227,6 @@ class GameRecordHttpService{
         }
         return null;
     }
-
     public async Task<Dictionary<String, String>> OnPostResign()
     {
         
@@ -286,7 +267,6 @@ class GameRecordHttpService{
             throw e1;
         }
     }
-
     public async Task<Dictionary<String, String>> OnGetResult()
     {
         HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/gameRecord/result");
@@ -337,5 +317,4 @@ class GameRecordHttpService{
         }
         return false;
     }
-
 }

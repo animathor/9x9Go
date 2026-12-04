@@ -7,14 +7,12 @@
 @inject NavigationManager Navigation
 
 <PageTitle>Home</PageTitle>
-<Counter IncrementAmount="10"/>
 
 @if(player is Player){
     <p>Welcome @player.name </p>
 } else
 {
     <input @bind="id"/><input @bind="name"/><button @onclick="signIn">登入</button>
-   
 }
 
 
@@ -27,9 +25,7 @@
     private String? name;
     private Player? player;
     private bool shouldRender;
-
     protected override bool ShouldRender() => shouldRender;
-
     private async Task signIn()
     {
         try
@@ -54,8 +50,5 @@
         {
 
         }
-
     }
-
-    
 }

@@ -1,6 +1,5 @@
 @page "/board"
 @using GameRecord
-@using Player
 @attribute [StreamRendering]
 @rendermode InteractiveServer
 
@@ -78,15 +77,12 @@
     </div>
 }
 
-
 @code {
     [Parameter]
     public int Ordinal {get;set;} =0;
     private GameRecord? record;
     private bool shouldRender;
     private Dictionary<String, String>? mapResultString;
-
-    public String grab = "grab";
 
     protected override bool ShouldRender() => shouldRender;
 
@@ -125,7 +121,6 @@
         shouldRender = true;
 
     }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // 無棋譜 或者 棋局未結束 詢問棋譜可否更新
@@ -150,7 +145,6 @@
         }
        
     }
-
     private async Task<GameRecord?> putOrder(int wantedOrder)
     {
         try
@@ -164,7 +158,6 @@
         }
         return null;
     }
-
     private async Task<GameRecord?> waitUntilMyTurn()
     {
          try
@@ -177,8 +170,6 @@
         }
         return null;
     }
-
-
     public async Task meFirst()
     {
          record = await putOrder(0);
@@ -199,8 +190,6 @@
         Random rand = new Random(seed);
         return rand.Next();
     }
-    
-
     public async Task resign()
     {
         try
