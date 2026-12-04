@@ -246,7 +246,7 @@ class GameRecordHttpService{
         return null;
     }
 
-    public async Task OnPostResign()
+    public async Task<Dictionary<String, String>> OnPostResign()
     {
         
         HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/gameRecord/resign");
@@ -261,10 +261,23 @@ class GameRecordHttpService{
                 throw e1;
             } else
             {
+                try
+                {
+                    Dictionary<String, String>? mapString = await httpResponseMessage.Content.ReadFromJsonAsync<Dictionary<String, String>>();
+                    if(mapString is Dictionary<String, String>) return mapString;
+                    
+                }
+                catch
+                {
+                    throw e1;
+                }
                 String msg = await httpResponseMessage.Content.ReadAsStringAsync();
                 if (!String.IsNullOrEmpty(msg))
                 {
                     throw new Exception(msg);    
+                }else
+                {
+                    throw e1;
                 }
             }
         }
@@ -274,6 +287,32 @@ class GameRecordHttpService{
         }
     }
 
+    public async Task<Dictionary<String, String>> OnGetResult()
+    {
+        HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/gameRecord/result");
+        Exception e1 = new Exception("此步驟未完成，請稍後再試");  
+        try
+        {
+            HttpResponseMessage httpResponseMessage = await _httpClient.SendAsync(httpRequestMessage);    
+            if (httpResponseMessage.IsSuccessStatusCode)
+            {
+                try
+                {
+                    Dictionary<String, String>? mapString = await httpResponseMessage.Content.ReadFromJsonAsync<Dictionary<String, String>>();
+                    if(mapString is Dictionary<String, String>) return mapString;
+                }
+                catch
+                {
+                    throw;
+                }
+            }
+        }
+        catch
+        {
+            throw e1;
+        }
+        return null;
+    }
     public async Task<bool> OnPostPlayer(int id, String name)
     {
         Dictionary<int, String> mapName_id = new()

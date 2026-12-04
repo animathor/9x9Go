@@ -17,7 +17,16 @@
     List<int[]> whiteStones = record.getSortedWhiteStones();
     List<int[]> blackStones = record.getSortedBlackStones();
     <button @onclick="resign">投子</button>
-    <p>@stateMessage</p>
+    if (mapResultString != null)
+    {
+        <p>
+        @mapResultString["scoreWithOutArgument"]<br/>
+        @mapResultString["crititcalPointsCount"]<br/>
+        @mapResultString["crititcalPoints"]<br/>
+        @mapResultString["addCrititcalPoints"]<br/>
+        </p>
+    }
+    
     <div>
     
     @for(int i = 0; i < 9; i++)
@@ -75,13 +84,11 @@
     public int Ordinal {get;set;} =0;
     private GameRecord? record;
     private bool shouldRender;
-    private String stateMessage = "";
+    private Dictionary<String, String>? mapResultString;
 
     public String grab = "grab";
 
     protected override bool ShouldRender() => shouldRender;
-
-
 
     private CanIUpdateTheStage getCurrentStageForGetRecord(bool onPageInitialized = false)
     {
@@ -103,10 +110,13 @@
     {
         try
         {
-            stateMessage = "OnInitializedAsync";
             // 假設時機為棋局一開始
             CanIUpdateTheStage myStage = getCurrentStageForGetRecord(onPageInitialized: !shouldRender);
             record = await gameRecordHttpService.OnGet(Ordinal, myStage);
+            if(record.IsAnyoneResign)
+            {
+                mapResultString = await gameRecordHttpService.OnGetResult();
+            }
 
         } catch(Exception e)
         {
@@ -121,12 +131,15 @@
         // 無棋譜 或者 棋局未結束 詢問棋譜可否更新
         if(record is null || !record.IsAnyoneResign)
         {
-             try
+            try
             {
-                stateMessage = "OnAfterRenderAsync";
                 GameRecord? recordNew = await waitUntilMyTurn();
                 if(recordNew is GameRecord)
                 {
+                    if(recordNew.IsAnyoneResign)
+                    {
+                        mapResultString = await gameRecordHttpService.OnGetResult();
+                    }
                     record = recordNew;
                     StateHasChanged();
                 }
@@ -156,7 +169,6 @@
     {
          try
         {
-            stateMessage = stateMessage + "> waitUntilMyTurn";
             CanIUpdateTheStage myStage = getCurrentStageForGetRecord();
             return await gameRecordHttpService.WaitUntilMyTurn(Ordinal, myStage);
         } catch(Exception e)
@@ -193,7 +205,7 @@
     {
         try
         {
-            await gameRecordHttpService.OnPostResign();
+            mapResultString = await gameRecordHttpService.OnPostResign();
         }
         catch
         {
