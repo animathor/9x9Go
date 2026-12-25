@@ -83,3 +83,4 @@ C:\Users\alan1\Documents\工作\履歷\2026_11_\求職\補條件工作2\9x9Go\go
 C:\Users\alan1\Documents\工作\履歷\2026_11_\求職\補條件工作2\9x9Go\go\obj\Debug\net10.0\go.pdb
 C:\Users\alan1\Documents\工作\履歷\2026_11_\求職\補條件工作2\9x9Go\go\obj\Debug\net10.0\go.genruntimeconfig.cache
 C:\Users\alan1\Documents\工作\履歷\2026_11_\求職\補條件工作2\9x9Go\go\obj\Debug\net10.0\ref\go.dll
+C:\Users\alan1\Documents\工作\履歷\2026_11_\求職\補條件工作2\9x9Go\go\obj\Debug\net10.0\go.sourcelink.json
